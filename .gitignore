@@ -1,0 +1,33 @@
+# Виртуальное окружение
+venv/
+env/
+ENV/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Логи и БД
+*.db
+*.sqlite
+*.sqlite3
+
+# Секреты (пароли в .env файлах)
+.env
+*.env
+
+# Временные файлы
+Thumbs.db
+desktop.ini

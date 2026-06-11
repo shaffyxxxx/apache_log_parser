@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apache Log Aggregator</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Auth Modal -->
+    <div id="authModal" class="modal">
+        <div class="auth-container">
+            <div class="auth-header">
+                <div class="logo">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg>
+                </div>
+                <h1>Apache Log Aggregator</h1>
+                <p id="authSubtitle">Система анализа веб-логов</p>
+            </div>
+
+            <form id="loginForm" class="auth-form">
+                <div class="form-group">
+                    <label for="loginUsername" class="form-label">Username</label>
+                    <input type="text" id="loginUsername" class="form-input" placeholder="Введите username" required autocomplete="username" autofocus>
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword" class="form-label">Password</label>
+                    <input type="password" id="loginPassword" class="form-input" placeholder="Введите пароль" required autocomplete="current-password">
+                </div>
+                <div id="loginError" class="error-message"></div>
+                <button type="submit" class="btn btn-primary btn-block">
+                    <span class="btn-text">Войти</span>
+                    <span class="btn-loader"></span>
+                </button>
+                <div class="auth-switch">
+                    <span>Нет аккаунта?</span>
+                    <button type="button" id="showRegister" class="link-button">Зарегистрироваться</button>
+                </div>
+            </form>
+
+            <form id="registerForm" class="auth-form hidden">
+                <div class="form-group">
+                    <label for="registerUsername" class="form-label">Username</label>
+                    <input type="text" id="registerUsername" class="form-input" placeholder="Придумайте username" required autocomplete="username" minlength="3">
+                    <small class="form-hint">Минимум 3 символа</small>
+                </div>
+                <div class="form-group">
+                    <label for="registerPassword" class="form-label">Password</label>
+                    <input type="password" id="registerPassword" class="form-input" placeholder="Придумайте пароль" required autocomplete="new-password" minlength="4">
+                    <small class="form-hint">Минимум 4 символа</small>
+                </div>
+                <div class="form-group">
+                    <label for="confirmPassword" class="form-label">Confirm Password</label>
+                    <input type="password" id="confirmPassword" class="form-input" placeholder="Повторите пароль" required autocomplete="new-password">
+                </div>
+                <div id="registerError" class="error-message"></div>
+                <button type="submit" class="btn btn-success btn-block">
+                    <span class="btn-text">Создать аккаунт</span>
+                    <span class="btn-loader"></span>
+                </button>
+                <div class="auth-switch">
+                    <span>Уже есть аккаунт?</span>
+                    <button type="button" id="showLogin" class="link-button">Войти</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div id="mainContent" class="app-container hidden">
+        <header class="app-header">
+            <div class="header-left">
+                <div class="logo-small">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg>
+                </div>
+                <h1>Apache Log Aggregator</h1>
+            </div>
+            <div class="header-right">
+                <span id="currentUser" class="user-badge"></span>
+                <button id="logoutBtn" class="btn btn-outline">Выйти</button>
+            </div>
+        </header>
+
+        <div id="messageContainer" class="message-container"></div>
+
+        <main class="app-main">
+            <section class="card">
+                <div class="card-header">
+                    <h2>Управление логами</h2>
+                </div>
+                <div class="card-body">
+                    <button id="parseBtn" class="btn btn-primary">Распарсить логи</button>
+                    <div id="progressContainer" class="progress-wrapper hidden">
+                        <div class="progress-bar-bg">
+                            <div id="progressBar" class="progress-bar-fill"></div>
+                        </div>
+                        <div id="progressText" class="progress-text"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-header">
+                    <h2>Фильтры</h2>
+                </div>
+                <div class="card-body">
+                    <div class="filters-grid">
+                        <div class="filter-group">
+                            <label for="fromDate" class="filter-label">Дата от</label>
+                            <input type="datetime-local" id="fromDate" class="form-input">
+                        </div>
+                        <div class="filter-group">
+                            <label for="toDate" class="filter-label">Дата до</label>
+                            <input type="datetime-local" id="toDate" class="form-input">
+                        </div>
+                        <div class="filter-group">
+                            <label for="ipFilter" class="filter-label">IP адрес</label>
+                            <input type="text" id="ipFilter" class="form-input" placeholder="192.168.1.1">
+                        </div>
+                        <div class="filter-group">
+                            <label for="keyword" class="filter-label">Ключевое слово</label>
+                            <input type="text" id="keyword" class="form-input" placeholder="Поиск">
+                        </div>
+                        <div class="filter-group">
+                            <label for="ipSelect" class="filter-label">Выбор IP</label>
+                            <select id="ipSelect" class="form-input">
+                                <option value="">Все IP</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label">&nbsp;</label>
+                            <button id="applyFiltersBtn" class="btn btn-primary btn-block">Применить</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-blue">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="12" y1="20" x2="12" y2="10"></line>
+                            <line x1="18" y1="20" x2="18" y2="4"></line>
+                            <line x1="6" y1="20" x2="6" y2="16"></line>
+                        </svg>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-label">Всего записей</div>
+                        <div id="totalEntries" class="stat-value">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon-green">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                        </svg>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-label">Уникальных IP</div>
+                        <div id="uniqueIps" class="stat-value">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <section class="card">
+                <div class="card-header">
+                    <h2>Топ IP адресов</h2>
+                </div>
+                <div class="card-body">
+                    <div class="table-wrapper">
+                        <table id="topIpsTable" class="data-table">
+                            <thead>
+                                <tr><th>IP адрес</th><th>Запросов</th><th>Процент</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr class="empty-row"><td colspan="3">Нет данных</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-header">
+                    <h2>Активность по дням</h2>
+                </div>
+                <div class="card-body">
+                    <div class="table-wrapper">
+                        <table id="dateTable" class="data-table">
+                            <thead>
+                                <tr><th>Дата</th><th>Запросов</th><th>График</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr class="empty-row"><td colspan="3">Нет данных</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-header">
+                    <h2>Логи сервера</h2>
+                </div>
+                <div class="card-body">
+                    <div class="table-wrapper">
+                        <table id="logsTable" class="data-table">
+                            <thead>
+                                <tr><th>Время</th><th>IP адрес</th><th>Метод</th><th>URL</th><th>Статус</th><th>Размер</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr class="empty-row"><td colspan="6">Нет данных. Нажмите "Распарсить логи".</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
